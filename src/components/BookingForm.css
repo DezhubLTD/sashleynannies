@@ -1,0 +1,93 @@
+.lead-form-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .375rem .75rem;
+  row-gap: .125rem;
+}
+
+.lead-form-compact .booking-section {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: .1rem;
+  min-width: 0;
+}
+
+.lead-form-compact .booking-section h4,
+.lead-form-compact .location-help {
+  display: none;
+}
+
+.lead-form-compact label {
+  min-width: 0;
+  gap: 0;
+  font-size: 1rem;
+  line-height: 1.05;
+}
+
+.lead-form-compact input,
+.lead-form-compact select,
+.lead-form-compact textarea {
+  min-width: 0;
+  padding: .25rem .5rem;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.lead-form-compact select {
+  font-weight: 400;
+}
+
+.lead-form-compact textarea {
+  height: 2.375rem;
+  min-height: 2.375rem;
+  resize: vertical;
+}
+
+.lead-form-compact label.booking-check {
+  font-size: .9375rem;
+  line-height: 1.15;
+}
+
+.lead-form-compact .optional-label {
+  font-size: .9375rem;
+}
+
+.lead-form-compact .booking-section-contact {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .1rem .5rem;
+}
+
+.lead-form-compact .booking-section-contact > label:nth-of-type(4),
+.lead-form-compact .booking-section-contact > .booking-check,
+.lead-form-compact .booking-section-contact > .btn,
+.lead-form-compact .booking-section-contact > .form-submitting-note,
+.lead-form-compact > .form-status {
+  grid-column: 1 / -1;
+}
+
+.lead-form-compact .booking-section-contact > .btn {
+  min-height: 2.375rem;
+  font-size: .95rem;
+}
+
+@media (max-width: 40rem) {
+  .lead-form-compact {
+    grid-template-columns: 1fr;
+  }
+
+  .lead-form-compact .booking-section-service,
+  .lead-form-compact .booking-section-location,
+  .lead-form-compact .booking-section-contact {
+    grid-column: 1;
+    grid-template-columns: 1fr;
+  }
+
+  .lead-form-compact .booking-section-contact > label:nth-of-type(4),
+  .lead-form-compact .booking-section-contact > .booking-check,
+  .lead-form-compact .booking-section-contact > .btn,
+  .lead-form-compact .booking-section-contact > .form-submitting-note {
+    grid-column: auto;
+  }
+}

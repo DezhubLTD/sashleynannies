@@ -5,8 +5,8 @@ A single-stack React + Vite + Express application for the Sashley Nannies websit
 ## Stack
 
 - Frontend: React + Vite
-- Backend: Express + Nodemailer
-- Form handling: server-side API for custom email delivery
+- Backend: Express API
+- Form handling: Web3Forms direct submission from the frontend
 
 ## Run locally
 
@@ -14,6 +14,8 @@ A single-stack React + Vite + Express application for the Sashley Nannies websit
 npm install
 npm start
 ```
+
+Set `VITE_WEB3FORMS_ACCESS_KEY` in `.env` before running the frontend or building for deployment. Web3Forms access keys are intended to be public and are included in the client bundle.
 
 ## Scripts
 
@@ -27,6 +29,7 @@ npm start
 - Run `npm run build`, then upload the contents of `dist/` to the web root (for example, `public_html/`), including the hidden `.htaccess` file. Every public route is emitted as static HTML in its own directory; `.htaccess` serves those files and returns `404.html` for unknown paths instead of falling back to the homepage.
 - If your hosting file manager hides dotfiles, enable showing hidden files before uploading `.htaccess`.
 - The host must support Apache-compatible `mod_rewrite` and `mod_headers` for redirects, the 404 document, security headers, and asset caching. Verify these responses after deployment.
+- Set `VITE_WEB3FORMS_ACCESS_KEY` in the build environment before running `npm run build`; Vite embeds it in the static frontend bundle.
 
 ## Search engine setup
 

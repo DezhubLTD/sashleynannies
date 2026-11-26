@@ -32,6 +32,7 @@ const policySections = [
     title: '4. Sharing of Information',
     paragraphs: [
       'We may share relevant information with prospective employers, clients, recruitment partners, service providers, professional advisers, technology providers and competent authorities where necessary for the purposes described in this Policy or where required by law.',
+      'Booking form submissions are sent to Web3Forms, a third-party form-delivery provider, so we can receive and respond to enquiries. Please submit only information relevant to your request.',
       'Where a third party processes personal data on our behalf, we expect appropriate confidentiality and data-protection safeguards to apply.',
     ],
   },

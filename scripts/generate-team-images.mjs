@@ -8,8 +8,9 @@ const names = (await readdir(directory)).filter((name) => extname(name).toLowerC
 
 await Promise.all(names.map(async (name) => {
   await sharp(join(directory, name))
-    .resize(192, 192, { fit: 'cover' })
-    .webp({ quality: 65, effort: 6 })
+    .rotate()
+    .resize(800, 1200, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82, effort: 6 })
     .toFile(join(directory, `${name.slice(0, -extname(name).length)}.webp`))
 }))
 

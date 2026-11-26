@@ -1,4 +1,4 @@
-import LeadForm from '../components/LeadForm'
+import Hero from '../components/Hero'
 import { Link } from 'react-router-dom'
 import { homeFaqs as faqs } from '../config/faqs'
 import { blogPosts } from '../config/blogPosts'
@@ -125,47 +125,7 @@ const testimonials = [
 export default function HomePage() {
   return (
     <>
-      <section className="hero">
-        <img
-          className="hero-image"
-          src="https://res.cloudinary.com/csxrkqpi/image/upload/v1789380917/images_1.jpg"
-          srcSet="https://res.cloudinary.com/csxrkqpi/image/upload/f_webp,w_800,c_limit/v1789380917/images_1.jpg 800w, https://res.cloudinary.com/csxrkqpi/image/upload/f_webp,w_1600,c_limit/v1789380917/images_1.jpg 1600w"
-          sizes="(min-width: 1024px) 55vw, 100vw"
-          width="678"
-          height="452"
-          alt="Care professional providing attentive support at home"
-          fetchpriority="high"
-          decoding="async"
-        />
-        <div className="container hero-grid">
-          <div className="hero-copy">
-            <span className="badge">Nairobi&apos;s Most Trusted Agency</span>
-            <h1>Vetted Nannies, Househelps &amp; Caregivers in Nairobi</h1>
-            <p>
-              Looking for trusted household support in Nairobi? Sashley Nannies helps local and expatriate
-              families explore nanny, caregiver, househelp, and house manager placements with thoughtful
-              matching and screening.
-            </p>
-
-            <div className="hero-actions">
-              <a href="#contact" className="btn btn-primary large">Find a Helper Today</a>
-              <a href="/vetting-process" className="btn btn-secondary large">See How We Vet</a>
-            </div>
-
-            <div className="proof-row">
-              <div><strong>1,200+</strong> Placements</div>
-              <div><strong>100%</strong> DCI Checked</div>
-              <div><strong>30-Day</strong> Replacement</div>
-            </div>
-          </div>
-
-          <aside className="booking-card" id="contact">
-            <h3>Book a Vetted Service Provider</h3>
-            <p>For families and employers hiring domestic staff.</p>
-            <LeadForm />
-          </aside>
-        </div>
-      </section>
+      <Hero />
 
       <section className="section light-section" id="about">
         <div className="container section-grid">

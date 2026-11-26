@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { SITE } from '../config/site'
 
 const whatsappUrl = `https://wa.me/${SITE.phone.replace('+', '')}`
+const web3FormsEndpoint = 'https://api.web3forms.com/submit'
 
 const initialForm = {
   service: '',
@@ -17,8 +18,6 @@ const initialForm = {
   privacyConsent: false,
   website: '',
 }
-
-const stepTitles = ['Service details', 'Location & budget', 'Contact details']
 
 const nairobiLocations = [
   'Adams Arcade', 'Airbase', 'Bahati', 'Buru Buru', 'CBD / City Centre', 'Clay City',
@@ -92,69 +91,76 @@ function loadServiceLocations() {
   ]
 }
 
-export default function LeadForm({ initialService = '' }) {
+export default function LeadForm({ initialService = '', compact = false }) {
   const initialValues = { ...initialForm, service: initialService }
   const [form, setForm] = useState(initialValues)
-  const [step, setStep] = useState(0)
   const [status, setStatus] = useState({ type: '', message: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const stepRef = useRef(null)
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target
     setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
   }
 
-  const continueToNextStep = () => {
-    const invalidField = stepRef.current?.querySelector(':invalid')
-    if (invalidField) {
-      invalidField.reportValidity()
-      return
-    }
-    setStatus({ type: '', message: '' })
-    setStep((current) => Math.min(current + 1, stepTitles.length - 1))
-  }
-
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (isSubmitting) return
-    setIsSubmitting(true)
+    const formElement = event.currentTarget
     setStatus({ type: '', message: '' })
 
+    if (form.website) {
+      setStatus({ type: 'success', message: 'Your request has been submitted successfully.' })
+      setForm(initialValues)
+      return
+    }
+
+    const accessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY
+    if (!accessKey) {
+      setStatus({ type: 'error', message: 'The booking form is not configured yet. Please contact us using the WhatsApp or email links below.' })
+      return
+    }
+
+    setIsSubmitting(true)
     const controller = new AbortController()
-    const timeoutId = window.setTimeout(() => controller.abort(), 15000)
+    const timeoutId = window.setTimeout(() => controller.abort(), 60000)
     try {
-      const response = await fetch('https://api.sashleynannies.co.ke/api/contact', {
+      const formData = new FormData(formElement)
+      formData.delete('website')
+      formData.delete('isEmployer')
+      formData.delete('privacyConsent')
+      formData.delete('household')
+      formData.delete('startDate')
+      formData.delete('budget')
+      formData.set('access_key', accessKey)
+      formData.set('subject', `New ${form.service} request from the website`)
+      formData.set('from_name', SITE.name)
+      formData.set('household_setup', form.household)
+      formData.set('preferred_start_date', form.startDate)
+      formData.set('monthly_budget', form.budget)
+      formData.set('client_or_employer', form.isEmployer ? 'Yes' : 'No')
+      formData.set('privacy_consent', form.privacyConsent ? 'Yes' : 'No')
+      const payload = Object.fromEntries(formData.entries())
+
+      const response = await fetch(web3FormsEndpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
         signal: controller.signal,
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          phone: form.phone,
-          service: form.service,
-          household: form.household,
-          location: form.location,
-          startDate: form.startDate,
-          budget: form.budget,
-          message: form.message,
-          website: form.website,
-        }),
+        body: JSON.stringify(payload),
       })
 
       const data = await response.json()
-      if (!response.ok) throw new Error(data.message || 'Unable to submit your request right now.')
-
-      setStatus({ type: 'success', message: data.message || 'Your request has been submitted successfully.' })
-      if (data.honeypot) {
-        setForm(initialValues)
-        setStep(0)
-        return
+      const responseMessage = data.message || data.body?.message
+      if (!response.ok || !data.success) {
+        throw new Error(responseMessage || 'Unable to submit your request right now.')
       }
+
+      setStatus({ type: 'success', message: responseMessage || 'Your request has been submitted successfully.' })
       window.dataLayer = window.dataLayer || []
       window.dataLayer.push({ event: 'form_submit', form: 'employer_enquiry' })
       setForm(initialValues)
-      setStep(0)
     } catch (error) {
       setStatus({ type: 'error', message: error.name === 'AbortError' ? 'The request timed out before the server responded.' : error.message || 'Something went wrong while sending your request.' })
     } finally {
@@ -175,117 +181,95 @@ export default function LeadForm({ initialService = '' }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="lead-form lead-wizard">
-      <div className="booking-progress" role="group" aria-label={`Step ${step + 1} of ${stepTitles.length}: ${stepTitles[step]}`}>
-        {stepTitles.map((title, index) => (
-          <div className={`booking-progress-step${index === step ? ' is-current' : ''}${index < step ? ' is-complete' : ''}`} key={title}>
-            <span>{index < step ? '✓' : index + 1}</span>
-            <small>{title}</small>
-          </div>
-        ))}
-      </div>
+    <form onSubmit={handleSubmit} className={`lead-form${compact ? ' lead-form-compact' : ''}`}>
+      <section className="booking-section booking-section-service" aria-labelledby="booking-service-heading">
+        <h4 id="booking-service-heading">What support do you need?</h4>
+        <label>
+          Service Required
+          <select name="service" value={form.service} onChange={handleChange} required>
+            <option value="">Select service</option>
+            <option value="Live-in Nanny">Live-in Nanny</option>
+            <option value="Live-out Nanny">Live-out Nanny</option>
+            <option value="Babysitter">Babysitter</option>
+            <option value="Househelp">Househelp</option>
+            <option value="Caregiver">Elderly Caregiver</option>
+            <option value="House Manager">House Manager</option>
+            <option value="Home-care consultation">Home-care consultation</option>
+          </select>
+        </label>
+        <label>
+          Household Setup
+          <select name="household" value={form.household} onChange={handleChange} required>
+            <option value="">Select household size</option>
+            <option value="1 Child">1 Child</option>
+            <option value="2 Children">2 Children</option>
+            <option value="3+ Children">3+ Children</option>
+            <option value="Adults / Elderly Only">Adults / Elderly Only</option>
+          </select>
+        </label>
+      </section>
 
-      {step === 0 && (
-        <section className="booking-step" ref={stepRef} aria-labelledby="booking-step-1">
-          <h4 id="booking-step-1">Step 1 of 3: What support do you need?</h4>
-          <label>
-            Service Required
-            <select name="service" value={form.service} onChange={handleChange} required>
-              <option value="">Select service</option>
-              <option value="Live-in Nanny">Live-in Nanny</option>
-              <option value="Live-out Nanny">Live-out Nanny</option>
-              <option value="Babysitter">Babysitter</option>
-              <option value="Househelp">Househelp</option>
-              <option value="Caregiver">Elderly Caregiver</option>
-              <option value="House Manager">House Manager</option>
-              <option value="Home-care consultation">Home-care consultation</option>
-            </select>
-          </label>
-          <label>
-            Household Setup
-            <select name="household" value={form.household} onChange={handleChange} required>
-              <option value="">Select household size</option>
-              <option value="1 Child">1 Child</option>
-              <option value="2 Children">2 Children</option>
-              <option value="3+ Children">3+ Children</option>
-              <option value="Adults / Elderly Only">Adults / Elderly Only</option>
-            </select>
-          </label>
-          <button className="btn btn-primary wizard-next" type="button" onClick={continueToNextStep}>Next: Location &amp; Budget <span aria-hidden="true">→</span></button>
-        </section>
-      )}
+      <section className="booking-section booking-section-location" aria-labelledby="booking-location-heading">
+        <h4 id="booking-location-heading">Where and when?</h4>
+        <label>
+          Location (Nairobi &amp; nearby areas)
+          <input name="location" list="nairobi-location-options" value={form.location} onChange={handleChange} placeholder="Type or choose an area" autoComplete="address-level2" required />
+          <datalist id="nairobi-location-options">
+            {loadServiceLocations().map((location) => <option key={location.trim()} value={location.trim()} />)}
+          </datalist>
+          <span className="location-help">Includes Nairobi, Kiambu, Kajiado, and nearby Machakos areas. You can also type another location.</span>
+        </label>
+        <label>
+          Preferred Start Date
+          <select name="startDate" value={form.startDate} onChange={handleChange} required>
+            <option value="">Choose a start date</option>
+            <option value="Immediately">Immediately</option>
+            <option value="Within a week">Within a week</option>
+            <option value="This month">This month</option>
+            <option value="Flexible">I'm flexible</option>
+          </select>
+        </label>
+        <label>
+          Monthly Budget
+          <select name="budget" value={form.budget} onChange={handleChange} required>
+            <option value="">Choose a budget range</option>
+            <option value="KES 12,000 - 15,000">KES 12,000 - 15,000</option>
+            <option value="KES 15,000 - 20,000">KES 15,000 - 20,000</option>
+            <option value="KES 20,000+">KES 20,000+</option>
+            <option value="To be discussed">To be discussed</option>
+          </select>
+        </label>
+      </section>
 
-      {step === 1 && (
-        <section className="booking-step" ref={stepRef} aria-labelledby="booking-step-2">
-          <h4 id="booking-step-2">Step 2 of 3: Where and when?</h4>
-          <label>
-            Location (Nairobi &amp; nearby areas)
-            <input name="location" list="nairobi-location-options" value={form.location} onChange={handleChange} placeholder="Type or choose an area" autoComplete="address-level2" required />
-            <datalist id="nairobi-location-options">
-              {loadServiceLocations().map((location) => <option key={location.trim()} value={location.trim()} />)}
-            </datalist>
-            <span className="location-help">Includes Nairobi, Kiambu, Kajiado, and nearby Machakos areas. You can also type another location.</span>
-          </label>
-          <label>
-            Preferred Start Date
-            <select name="startDate" value={form.startDate} onChange={handleChange} required>
-              <option value="">Choose a start date</option>
-              <option value="Immediately">Immediately</option>
-              <option value="Within a week">Within a week</option>
-              <option value="This month">This month</option>
-              <option value="Flexible">I'm flexible</option>
-            </select>
-          </label>
-          <label>
-            Monthly Budget
-            <select name="budget" value={form.budget} onChange={handleChange} required>
-              <option value="">Choose a budget range</option>
-              <option value="KES 12,000 - 15,000">KES 12,000 - 15,000</option>
-              <option value="KES 15,000 - 20,000">KES 15,000 - 20,000</option>
-              <option value="KES 20,000+">KES 20,000+</option>
-              <option value="To be discussed">To be discussed</option>
-            </select>
-          </label>
-          <div className="booking-step-actions">
-            <button className="btn btn-secondary" type="button" onClick={() => setStep(0)}>Back</button>
-            <button className="btn btn-primary" type="button" onClick={continueToNextStep}>Next: Contact Details <span aria-hidden="true">→</span></button>
-          </div>
-        </section>
-      )}
-
-      {step === 2 && (
-        <section className="booking-step" ref={stepRef} aria-labelledby="booking-step-3">
-          <h4 id="booking-step-3">Step 3 of 3: How can we reach you?</h4>
-          <label>
-            Your Name
-            <input autoComplete="name" name="name" value={form.name} onChange={handleChange} placeholder="Full name" required />
-          </label>
-          <label>
-            Email
-            <input autoComplete="email" type="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com" required />
-          </label>
-          <label>
-            WhatsApp / Phone Number
-            <input autoComplete="tel" type="tel" name="phone" value={form.phone} onChange={handleChange} placeholder="07XX XXX XXX" required />
-          </label>
-          <label>
-            Additional Details <span className="optional-label">(optional)</span>
-            <textarea name="message" value={form.message} onChange={handleChange} rows="3" placeholder="Tell us about your household's needs" />
-          </label>
-          <label className="booking-check">
-            <input type="checkbox" name="isEmployer" checked={form.isEmployer} onChange={handleChange} required />
-            <span>I am a client or employer looking to hire a service provider.</span>
-          </label>
-          <label className="booking-check">
-            <input type="checkbox" name="privacyConsent" checked={form.privacyConsent} onChange={handleChange} required />
-            <span>I have read and agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and acknowledge the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span>
-          </label>
-          <div className="booking-step-actions">
-            <button className="btn btn-secondary" type="button" onClick={() => setStep(1)} disabled={isSubmitting}>Back</button>
-            <button className="btn btn-primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Submitting…' : 'Submit Booking Request'}</button>
-          </div>
-        </section>
-      )}
+      <section className="booking-section booking-section-contact" aria-labelledby="booking-contact-heading">
+        <h4 id="booking-contact-heading">How can we reach you?</h4>
+        <label>
+          Your Name
+          <input autoComplete="name" name="name" value={form.name} onChange={handleChange} placeholder="Full name" required />
+        </label>
+        <label>
+          Email
+          <input autoComplete="email" type="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com" required />
+        </label>
+        <label>
+          WhatsApp / Phone Number
+          <input autoComplete="tel" type="tel" name="phone" value={form.phone} onChange={handleChange} placeholder="07XX XXX XXX" required />
+        </label>
+        <label>
+          <span>Additional Details <span className="optional-label">(optional)</span></span>
+          <textarea name="message" value={form.message} onChange={handleChange} rows="3" placeholder="Tell us about your household's needs" />
+        </label>
+        <label className="booking-check">
+          <input type="checkbox" name="isEmployer" checked={form.isEmployer} onChange={handleChange} required />
+          <span>I am a client or employer looking to hire a service provider.</span>
+        </label>
+        <label className="booking-check">
+          <input type="checkbox" name="privacyConsent" checked={form.privacyConsent} onChange={handleChange} required />
+          <span>I have read and agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and acknowledge the <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</span>
+        </label>
+        <button className="btn btn-primary" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Submitting…' : 'Submit Booking Request'}</button>
+        {isSubmitting && <p className="form-submitting-note" role="status">The booking server may take up to 50 seconds to wake up. Please keep this page open.</p>}
+      </section>
 
       <label className="form-honeypot" aria-hidden="true">Website<input name="website" value={form.website} onChange={handleChange} tabIndex={-1} autoComplete="off" /></label>
       {status.type === 'error' && <div className="form-status error" role="alert">{status.message} Please contact us on <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WhatsApp</a> or email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</div>}

@@ -1,7 +1,31 @@
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+
 export default function WhatsAppFloat() {
+  const [heroFormVisible, setHeroFormVisible] = useState(false)
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const formCard = document.querySelector('.home-hero-booking-card')
+    if (!formCard) return undefined
+
+    const updateVisibility = () => {
+      const bounds = formCard.getBoundingClientRect()
+      setHeroFormVisible(bounds.bottom > 0 && bounds.top < window.innerHeight)
+    }
+
+    updateVisibility()
+    window.addEventListener('scroll', updateVisibility, { passive: true })
+    window.addEventListener('resize', updateVisibility)
+    return () => {
+      window.removeEventListener('scroll', updateVisibility)
+      window.removeEventListener('resize', updateVisibility)
+    }
+  }, [pathname])
+
   return (
     <a
-      className="whatsapp-float"
+      className={`whatsapp-float${heroFormVisible ? ' is-hidden' : ''}`}
       href="https://wa.me/254741448680"
       target="_blank"
       rel="noreferrer"
