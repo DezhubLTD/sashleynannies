@@ -6,20 +6,36 @@ export default function WhatsAppFloat() {
   const { pathname } = useLocation()
 
   useEffect(() => {
-    const formCard = document.querySelector('.home-hero-booking-card')
-    if (!formCard) return undefined
+    let intersectionObserver = null
 
-    const updateVisibility = () => {
-      const bounds = formCard.getBoundingClientRect()
-      setHeroFormVisible(bounds.bottom > 0 && bounds.top < window.innerHeight)
+    const watch = (formCard) => {
+      intersectionObserver = new IntersectionObserver(
+        ([entry]) => setHeroFormVisible(entry.isIntersecting),
+        { threshold: 0 },
+      )
+      intersectionObserver.observe(formCard)
     }
 
-    updateVisibility()
-    window.addEventListener('scroll', updateVisibility, { passive: true })
-    window.addEventListener('resize', updateVisibility)
+    const existingCard = document.querySelector('.home-hero-booking-card')
+    if (existingCard) watch(existingCard)
+
+    // The homepage (and its booking card) is lazy-loaded, so it may not exist
+    // yet when this effect first runs. Watch the DOM for it appearing/leaving.
+    const mutationObserver = new MutationObserver(() => {
+      const formCard = document.querySelector('.home-hero-booking-card')
+      if (formCard && !intersectionObserver) {
+        watch(formCard)
+      } else if (!formCard && intersectionObserver) {
+        intersectionObserver.disconnect()
+        intersectionObserver = null
+        setHeroFormVisible(false)
+      }
+    })
+    mutationObserver.observe(document.body, { childList: true, subtree: true })
+
     return () => {
-      window.removeEventListener('scroll', updateVisibility)
-      window.removeEventListener('resize', updateVisibility)
+      mutationObserver.disconnect()
+      intersectionObserver?.disconnect()
     }
   }, [pathname])
 

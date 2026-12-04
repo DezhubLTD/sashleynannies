@@ -132,17 +132,27 @@
 }
 
 .home-hero-booking-card {
+  position: relative;
   align-self: center;
   min-width: 0;
   width: 100%;
   max-width: 37.5rem;
-  padding: 1.125rem;
-  border: 1px solid rgba(15, 23, 42, .08);
+  padding: 1.25rem 1.125rem 1.125rem;
+  border: 1px solid rgba(15, 23, 42, .12);
   border-radius: 1.25rem;
-  background: rgba(255, 255, 255, .97);
+  background: #ffffff;
   box-shadow: 0 1.5rem 3.5rem rgba(8, 26, 22, .28);
   color: var(--primary);
   justify-self: end;
+}
+
+.home-hero-booking-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: .25rem;
+  border-radius: 1.25rem 1.25rem 0 0;
+  background: linear-gradient(90deg, #273f91, #c52c68, #f0522b);
+  content: "";
 }
 
 .home-hero-booking-card h2 {
